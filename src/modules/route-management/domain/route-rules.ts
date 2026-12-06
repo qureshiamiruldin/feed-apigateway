@@ -3,6 +3,9 @@ import { type RouteDefinition, RouteDefinitionError } from './route-management.t
 
 type Issue = { path: string; message: string };
 
+/** Headers the gateway sets itself; routes may not declare them as params. */
+const GATEWAY_HEADERS = /^(x-user-|x-forwarded-|x-request-id$)/;
+
 /**
  * Cross-field rules a JSON schema cannot express. Throws RouteDefinitionError
  * listing every problem. Returns the definition with header names lower-cased.
@@ -71,6 +74,20 @@ export function assertValidRouteDefinition(def: RouteDefinition): RouteDefinitio
       }
     });
   }
+
+  if (def.authMode !== 'jwt' && def.requiredScopes.length > 0) {
+    issues.push({ path: '/requiredScopes', message: 'scopes require authMode jwt' });
+  }
+  def.requiredScopes.forEach((s, i) => {
+    if (def.requiredScopes.indexOf(s) !== i) {
+      issues.push({ path: `/requiredScopes/${i}`, message: `duplicate scope ${s}` });
+    }
+  });
+  params.forEach((p, i) => {
+    if (p.location === 'header' && GATEWAY_HEADERS.test(p.name)) {
+      issues.push({ path: `/params/${i}`, message: 'header is set by the gateway' });
+    }
+  });
 
   if (issues.length) throw new RouteDefinitionError(issues);
   return { ...def, params };

@@ -34,7 +34,7 @@ describe('MigrationRunner (integration)', () => {
 
   it('applies the full repository chain to an empty schema', async () => {
     const repo = new MigrationRunner(tdb.pool, repoMigrations('9999'));
-    expect(await repo.up()).toEqual(['0001', '0002']);
+    expect(await repo.up()).toEqual(['0001', '0002', '0003', '0004']);
     expect(await tables()).toEqual(['route_params', 'routes', 'schema_migrations', 'services']);
   });
 

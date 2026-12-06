@@ -29,15 +29,25 @@ const DATABASE_ERROR_STATUS: Partial<Record<DatabaseErrorKind, number>> = {
 };
 
 const APPLICATION_ERROR_STATUS: Record<ApplicationErrorKind, number> = {
+  bad_request: HttpStatus.BAD_REQUEST,
+  unauthorized: HttpStatus.UNAUTHORIZED,
+  forbidden: HttpStatus.FORBIDDEN,
   not_found: HttpStatus.NOT_FOUND,
+  method_not_allowed: HttpStatus.METHOD_NOT_ALLOWED,
   conflict: HttpStatus.CONFLICT,
   invalid: HttpStatus.UNPROCESSABLE_ENTITY,
+  too_many_requests: HttpStatus.TOO_MANY_REQUESTS,
+  bad_gateway: HttpStatus.BAD_GATEWAY,
+  service_unavailable: HttpStatus.SERVICE_UNAVAILABLE,
+  gateway_timeout: HttpStatus.GATEWAY_TIMEOUT,
+  upstream_error: HttpStatus.BAD_GATEWAY,
 };
 
 interface ResolvedError {
   status: number;
   message: string;
   details?: readonly ErrorDetail[];
+  headers?: Readonly<Record<string, string>>;
 }
 
 /**
@@ -68,6 +78,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
       requestId: request.id,
       ...(resolved.details ? { details: resolved.details } : {}),
     };
+    if (resolved.headers) void reply.headers(resolved.headers);
     void reply.status(resolved.status).send(body);
   }
 
@@ -79,10 +90,12 @@ export class AllExceptionsFilter implements ExceptionFilter {
     }
 
     if (exception instanceof ApplicationError) {
-      const status = APPLICATION_ERROR_STATUS[exception.kind];
+      const status = exception.status ?? APPLICATION_ERROR_STATUS[exception.kind];
       return {
         status,
-        message: exception.message,
+        // Upstream 5xx: never echo anything; generic status text only.
+        message: exception.kind === 'upstream_error' ? statusMessage(status) : exception.message,
+        ...(exception.headers ? { headers: exception.headers } : {}),
         ...(exception.details ? { details: exception.details } : {}),
       };
     }

@@ -18,6 +18,17 @@ describe('loadConfig', () => {
       shutdownTimeoutMs: 10_000,
       swaggerEnabled: true,
       admin: { apiKeySha256: undefined },
+      proxy: {
+        enabled: false,
+        connectTimeoutMs: 2000,
+        headersTimeoutMs: 10_000,
+        bodyTimeoutMs: 30_000,
+        maxConnectionsPerOrigin: 64,
+        routeRefreshMs: 30_000,
+        allowLoopback: false,
+        rateLimit: { max: 300, windowMs: 60_000 },
+      },
+      jwt: undefined,
       database: {
         host: 'localhost',
         port: 5432,

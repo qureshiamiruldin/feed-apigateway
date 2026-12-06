@@ -6,6 +6,9 @@ export type HttpMethod = (typeof HTTP_METHODS)[number];
 export const RECORD_STATUSES = ['active', 'inactive'] as const;
 export type RecordStatus = (typeof RECORD_STATUSES)[number];
 
+export const AUTH_MODES = ['jwt', 'none'] as const;
+export type AuthMode = (typeof AUTH_MODES)[number];
+
 export const PARAM_LOCATIONS = ['path', 'query', 'header', 'body'] as const;
 export type ParamLocation = (typeof PARAM_LOCATIONS)[number];
 
@@ -42,6 +45,8 @@ export interface Route extends AuditFields {
   readonly serviceId: string;
   readonly upstreamPath: string | null;
   readonly status: RecordStatus;
+  readonly authMode: AuthMode;
+  readonly requiredScopes: readonly string[];
   readonly params: readonly RouteParam[];
 }
 
@@ -58,6 +63,8 @@ export interface RouteDefinition {
   readonly serviceId: string;
   readonly upstreamPath: string | null;
   readonly status: RecordStatus;
+  readonly authMode: AuthMode;
+  readonly requiredScopes: readonly string[];
   readonly params: readonly RouteParam[];
 }
 

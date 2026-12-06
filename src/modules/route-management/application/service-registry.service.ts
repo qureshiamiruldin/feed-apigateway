@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { conflict, invalid, notFound } from '../../../common/errors/application-errors.js';
+import { RouteRegistryEvents } from '../route-registry.events.js';
 import { DatabaseClient } from '../../../infrastructure/database/database.client.js';
 import { DatabaseError } from '../../../infrastructure/database/database.errors.js';
 import { validateBaseUrl } from '../domain/base-url.js';
@@ -12,6 +13,7 @@ export class ServiceRegistryService {
   constructor(
     private readonly db: DatabaseClient,
     private readonly services: ServicesRepository,
+    private readonly events: RouteRegistryEvents,
   ) {}
 
   async create(def: ServiceDefinition, actor: string): Promise<RegisteredService> {
@@ -20,6 +22,8 @@ export class ServiceRegistryService {
       return await this.services.insert(this.db, normalised, actor);
     } catch (error) {
       throw this.translate(error);
+    } finally {
+      this.events.changed();
     }
   }
 
@@ -41,6 +45,8 @@ export class ServiceRegistryService {
       return updated;
     } catch (error) {
       throw this.translate(error);
+    } finally {
+      this.events.changed();
     }
   }
 

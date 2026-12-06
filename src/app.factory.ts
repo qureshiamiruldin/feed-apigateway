@@ -31,11 +31,18 @@ export async function createApp(
 
   const app = await NestFactory.create<NestFastifyApplication>(rootModule, adapter, {
     bufferLogs: true,
+    // Keep the exact JSON bytes so the proxy forwards bodies unchanged.
+    rawBody: true,
   });
   app.useLogger(app.get(Logger));
   app.flushLogs();
 
   const fastify = app.getHttpAdapter().getInstance();
+  // Other content types (forms, binary, text) are buffered as-is (bounded by bodyLimit)
+  // so the proxy can forward them; JSON keeps Nest's parser.
+  fastify.addContentTypeParser('*', { parseAs: 'buffer' }, (_req, body, done) => {
+    done(null, body);
+  });
   fastify.addHook('onRequest', async (request, reply) => {
     void reply.header(REQUEST_ID_HEADER, request.id);
   });

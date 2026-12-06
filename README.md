@@ -84,7 +84,7 @@ Tables (`migrations/0002_route_registry_redesign.sql`):
   (`string|integer|number|boolean|uuid`), `is_required`. Every `{placeholder}` needs a required
   `path` param; header names are stored lower-case; GET/HEAD/DELETE/OPTIONS have no body params.
 
-Admin API (only registered when `ADMIN_API_KEY_SHA256` is set; send `x-admin-api-key`):
+Admin API (routes also accept `authMode` and `requiredScopes`; only registered when `ADMIN_API_KEY_SHA256` is set; send `x-admin-api-key`):
 
 | Method & path                     | Purpose                                        |
 | --------------------------------- | ---------------------------------------------- |
@@ -97,6 +97,29 @@ Admin API (only registered when `ADMIN_API_KEY_SHA256` is set; send `x-admin-api
 
 Errors: 400 schema violation, 401 bad key, 404 unknown id, 409 duplicate name / equivalent
 route, 422 rule violation (with `details`). Routes are not deleted; set `status: inactive`.
+
+## Proxy and authorization (Phases 5-6)
+
+Enabled with `PROXY_ENABLED=true` (needs `JWT_PUBLIC_KEY_PATH`, `JWT_ISSUER`, `JWT_AUDIENCE`; see
+`.env.example`). Every path not owned by the gateway is matched against active routes of active
+services, held in memory and reloaded every `ROUTE_CACHE_REFRESH_MS` and after admin changes.
+
+Request pipeline: path normalisation (400 on `..`, `%2F`, `//`) -> route match (404 / 405 with
+`Allow`) -> JWT check on `authMode: jwt` routes (401) -> rate limit (429 with `Retry-After`) ->
+scope check (403 `insufficient_scope`) -> param validation (400) -> upstream call (502 unreachable,
+504 timeout, generic error for upstream 5xx).
+
+- **Routes** carry `authMode` (`jwt` default | `none`) and `requiredScopes` (token `scope` claim must
+  contain all of them; empty = any valid token). Migrations `0003`, `0004`.
+- **Tokens**: RS/ES-signed only, static PEM key (+ optional rotation key), `iss`, `aud`, `exp`, `sub`
+  required. The `Authorization` header is forwarded unchanged.
+- **Identity headers**: upstreams receive `x-user-id` and `x-user-scopes` from the verified token;
+  client-sent `x-user-*` headers are always stripped.
+- **Headers**: allowlisted both ways; cookies and hop-by-hop headers dropped; `x-request-id` and
+  `x-forwarded-*` set by the gateway; upstream `Location` rewritten to hide internal hosts.
+- **Upstream safety**: metadata, link-local, multicast and reserved addresses are refused at DNS
+  and IP level; loopback only with `UPSTREAM_ALLOW_LOOPBACK=true` (never in production).
+- **Limits**: rate limiting and route-table refresh are per process (not shared across instances).
 
 ## Endpoints
 

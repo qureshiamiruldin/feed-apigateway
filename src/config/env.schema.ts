@@ -29,6 +29,30 @@ export const EnvSchema = Type.Object({
    */
   ADMIN_API_KEY_SHA256: Type.Optional(Type.String({ pattern: '^[a-f0-9]{64}$' })),
 
+  // --- Proxy (Phase 5) ---
+  /** Registers the catch-all proxy. Requires the JWT_* settings below. */
+  PROXY_ENABLED: Type.Boolean({ default: false }),
+  PROXY_CONNECT_TIMEOUT_MS: Type.Integer({ minimum: 100, maximum: 60_000, default: 2000 }),
+  PROXY_HEADERS_TIMEOUT_MS: Type.Integer({ minimum: 100, maximum: 300_000, default: 10_000 }),
+  PROXY_BODY_TIMEOUT_MS: Type.Integer({ minimum: 100, maximum: 600_000, default: 30_000 }),
+  PROXY_MAX_CONNECTIONS_PER_ORIGIN: Type.Integer({ minimum: 1, maximum: 1024, default: 64 }),
+  ROUTE_CACHE_REFRESH_MS: Type.Integer({ minimum: 1000, maximum: 3_600_000, default: 30_000 }),
+  /** Allow upstreams on 127.0.0.0/8 / ::1. Development and tests only; refused in production. */
+  UPSTREAM_ALLOW_LOOPBACK: Type.Boolean({ default: false }),
+  /** Per-instance fixed window, keyed by JWT `sub` (or client IP on public routes). */
+  RATE_LIMIT_MAX: Type.Integer({ minimum: 1, maximum: 1_000_000, default: 300 }),
+  RATE_LIMIT_WINDOW_MS: Type.Integer({ minimum: 1000, maximum: 3_600_000, default: 60_000 }),
+
+  // --- JWT verification (static public key) ---
+  JWT_PUBLIC_KEY_PATH: Type.Optional(Type.String({ minLength: 1 })),
+  /** Optional second key accepted during key rotation. */
+  JWT_PUBLIC_KEY_NEXT_PATH: Type.Optional(Type.String({ minLength: 1 })),
+  JWT_ISSUER: Type.Optional(Type.String({ minLength: 1 })),
+  JWT_AUDIENCE: Type.Optional(Type.String({ minLength: 1 })),
+  /** Comma-separated; asymmetric algorithms only. */
+  JWT_ALGORITHMS: Type.String({ default: 'RS256,ES256' }),
+  JWT_CLOCK_TOLERANCE_S: Type.Integer({ minimum: 0, maximum: 300, default: 30 }),
+
   // --- PostgreSQL ---
   DB_HOST: Type.String({ minLength: 1, default: 'localhost' }),
   DB_PORT: Type.Integer({ minimum: 1, maximum: 65_535, default: 5432 }),

@@ -31,6 +31,8 @@ export async function setUpTestDatabase(): Promise<TestDatabase> {
     ...env,
     NODE_ENV: 'test',
     LOG_LEVEL: 'silent',
+    // Independent of a developer's local proxy settings; the proxy has its own e2e suite.
+    PROXY_ENABLED: 'false',
     DB_NAME: testDbName,
   });
 

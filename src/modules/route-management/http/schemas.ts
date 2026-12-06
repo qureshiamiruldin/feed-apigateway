@@ -1,12 +1,20 @@
-import Type, { type Static } from 'typebox';
+import Type, {
+  type Static,
+  type TArray,
+  type TLiteral,
+  type TNull,
+  type TObject,
+  type TUnion,
+} from 'typebox';
 import {
+  AUTH_MODES,
   HTTP_METHODS,
   PARAM_DATA_TYPES,
   PARAM_LOCATIONS,
   RECORD_STATUSES,
 } from '../domain/route-management.types.js';
 
-const literals = <T extends string>(values: readonly T[]) =>
+const literals = <T extends string>(values: readonly T[]): TUnion<TLiteral<T>[]> =>
   Type.Union(values.map((v) => Type.Literal(v)));
 
 /** bigint id as a decimal string; 18 digits keeps it inside PostgreSQL bigint. */
@@ -53,6 +61,9 @@ export const RouteParamBody = Type.Object(
   { additionalProperties: false },
 );
 
+/** RFC 6749 scope-token: printable ASCII except space, quote and backslash. */
+const Scope = Type.String({ pattern: '^[!#-[\\]-~]{1,100}$' });
+
 export const RouteBody = Type.Object(
   {
     name: Type.String({ minLength: 1, maxLength: 150 }),
@@ -63,6 +74,13 @@ export const RouteBody = Type.Object(
       Type.Union([Type.String({ minLength: 2, maxLength: 500 }), Type.Null()]),
     ),
     status: Type.Optional(Status),
+    authMode: Type.Optional(literals(AUTH_MODES)),
+    requiredScopes: Type.Optional(
+      Type.Array(Scope, {
+        maxItems: 32,
+        description: 'OAuth2 scopes the token must all carry (jwt routes only)',
+      }),
+    ),
     params: Type.Array(RouteParamBody, { maxItems: 100, default: [] }),
   },
   { additionalProperties: false },
@@ -106,11 +124,15 @@ export const RouteResponse = Type.Object({
   serviceId: IdString,
   upstreamPath: Type.Union([Type.String(), Type.Null()]),
   status: Status,
+  authMode: literals(AUTH_MODES),
+  requiredScopes: Type.Array(Type.String()),
   params: Type.Array(RouteParamBody),
   ...Audit,
 });
 
-export const page = <T extends ReturnType<typeof Type.Object>>(item: T) =>
+export const page = <T extends TObject>(
+  item: T,
+): TObject<{ items: TArray<T>; nextCursor: TUnion<[typeof IdString, TNull]> }> =>
   Type.Object({
     items: Type.Array(item),
     nextCursor: Type.Union([IdString, Type.Null()], {

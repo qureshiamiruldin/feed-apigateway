@@ -68,6 +68,8 @@ describe('assertValidRouteDefinition', () => {
     serviceId: '1',
     upstreamPath: '/customers/{id}',
     status: 'active',
+    authMode: 'jwt',
+    requiredScopes: ['customers:read'],
     params: [
       { name: 'id', location: 'path', dataType: 'uuid', required: true },
       { name: 'X-Tenant-Hint', location: 'header', dataType: 'string', required: false },
@@ -100,6 +102,21 @@ describe('assertValidRouteDefinition', () => {
         ],
       }),
     ).toContain('path parameter "other" is not in the path');
+  });
+
+  it('restricts scopes to jwt routes, without duplicates, and reserves gateway headers', () => {
+    expect(issuesOf({ ...base, authMode: 'none' })).toContain('scopes require authMode jwt');
+    expect(issuesOf({ ...base, requiredScopes: ['a', 'a'] })).toContain('duplicate scope a');
+    const params = [
+      ...base.params,
+      {
+        name: 'X-User-Id',
+        location: 'header' as const,
+        dataType: 'string' as const,
+        required: false,
+      },
+    ];
+    expect(issuesOf({ ...base, params })).toContain('header is set by the gateway');
   });
 
   it('requires path params to be required', () => {

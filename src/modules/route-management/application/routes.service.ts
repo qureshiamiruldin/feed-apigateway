@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { conflict, invalid, notFound } from '../../../common/errors/application-errors.js';
+import { RouteRegistryEvents } from '../route-registry.events.js';
 import { DatabaseClient } from '../../../infrastructure/database/database.client.js';
 import { DatabaseError } from '../../../infrastructure/database/database.errors.js';
 import { TransactionManager } from '../../../infrastructure/database/transaction.manager.js';
@@ -29,6 +30,7 @@ export class RoutesService {
     private readonly db: DatabaseClient,
     private readonly tx: TransactionManager,
     private readonly routes: RoutesRepository,
+    private readonly events: RouteRegistryEvents,
   ) {}
 
   async create(def: RouteDefinition, actor: string): Promise<Route> {
@@ -40,6 +42,8 @@ export class RoutesService {
       });
     } catch (error) {
       throw this.translate(error);
+    } finally {
+      this.events.changed();
     }
   }
 
@@ -63,6 +67,8 @@ export class RoutesService {
       });
     } catch (error) {
       throw this.translate(error);
+    } finally {
+      this.events.changed();
     }
   }
 

@@ -30,6 +30,8 @@ function toDefinition(body: RouteBody): RouteDefinition {
     serviceId: body.serviceId,
     upstreamPath: body.upstreamPath ?? null,
     status: body.status ?? 'active',
+    authMode: body.authMode ?? 'jwt',
+    requiredScopes: body.requiredScopes ?? [],
     params: body.params,
   };
 }
