@@ -119,7 +119,12 @@ scope check (403 `insufficient_scope`) -> param validation (400) -> upstream cal
   `x-forwarded-*` set by the gateway; upstream `Location` rewritten to hide internal hosts.
 - **Upstream safety**: metadata, link-local, multicast and reserved addresses are refused at DNS
   and IP level; loopback only with `UPSTREAM_ALLOW_LOOPBACK=true` (never in production).
-- **Limits**: rate limiting and route-table refresh are per process (not shared across instances).
+- **Redis (optional, `REDIS_URL`)**: rate-limit counters are shared by all instances (atomic Lua
+  fixed window, keys `<prefix>rl:<sub|ip>`), and admin route changes are published on
+  `<prefix>routes:changed` so every instance reloads immediately (messages carry no route data;
+  the database stays the source of truth). If Redis is down or slow, the gateway falls back to
+  per-instance limits and periodic refresh, never blocks startup, and resyncs on reconnect.
+  Without `REDIS_URL`, limits are per instance and peers converge on `ROUTE_CACHE_REFRESH_MS`.
 
 ## Endpoints
 

@@ -29,6 +29,7 @@ describe('loadConfig', () => {
         rateLimit: { max: 300, windowMs: 60_000 },
       },
       jwt: undefined,
+      redis: undefined,
       database: {
         host: 'localhost',
         port: 5432,

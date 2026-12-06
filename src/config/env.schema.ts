@@ -39,7 +39,7 @@ export const EnvSchema = Type.Object({
   ROUTE_CACHE_REFRESH_MS: Type.Integer({ minimum: 1000, maximum: 3_600_000, default: 30_000 }),
   /** Allow upstreams on 127.0.0.0/8 / ::1. Development and tests only; refused in production. */
   UPSTREAM_ALLOW_LOOPBACK: Type.Boolean({ default: false }),
-  /** Per-instance fixed window, keyed by JWT `sub` (or client IP on public routes). */
+  /** Fixed window keyed by JWT `sub` (or client IP); shared via Redis when REDIS_URL is set. */
   RATE_LIMIT_MAX: Type.Integer({ minimum: 1, maximum: 1_000_000, default: 300 }),
   RATE_LIMIT_WINDOW_MS: Type.Integer({ minimum: 1000, maximum: 3_600_000, default: 60_000 }),
 
@@ -52,6 +52,14 @@ export const EnvSchema = Type.Object({
   /** Comma-separated; asymmetric algorithms only. */
   JWT_ALGORITHMS: Type.String({ default: 'RS256,ES256' }),
   JWT_CLOCK_TOLERANCE_S: Type.Integer({ minimum: 0, maximum: 300, default: 30 }),
+
+  // --- Redis (optional): shared rate limits + cross-instance route sync ---
+  /** redis:// or rediss:// URL. Unset => in-memory rate limiting, no cross-instance sync. */
+  REDIS_URL: Type.Optional(Type.String({ pattern: '^rediss?://' })),
+  /** Prefix for every key and channel, so several apps can share one Redis. */
+  REDIS_KEY_PREFIX: Type.String({ pattern: '^[A-Za-z0-9:_-]{1,32}$', default: 'gw:' }),
+  /** Per-command timeout; on timeout the gateway falls back to in-memory limits. */
+  REDIS_COMMAND_TIMEOUT_MS: Type.Integer({ minimum: 20, maximum: 5000, default: 250 }),
 
   // --- PostgreSQL ---
   DB_HOST: Type.String({ minLength: 1, default: 'localhost' }),

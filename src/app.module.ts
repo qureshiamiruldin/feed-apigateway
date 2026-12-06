@@ -5,6 +5,7 @@ import { ConfigModule } from './config/config.module.js';
 import type { AppConfig } from './config/configuration.js';
 import { DatabaseModule } from './infrastructure/database/database.module.js';
 import { LoggingModule } from './infrastructure/logging/logging.module.js';
+import { RedisModule } from './infrastructure/redis/redis.module.js';
 import { HealthModule } from './modules/health/health.module.js';
 import { ProxyModule } from './modules/proxy/proxy.module.js';
 import { RouteRegistryEventsModule } from './modules/route-management/route-registry.events.js';
@@ -20,6 +21,7 @@ export class AppModule {
         LoggingModule.forRoot(config),
         HealthModule,
         DatabaseModule,
+        RedisModule,
         RouteRegistryEventsModule,
         RouteManagementModule.forRoot({
           exposeAdminApi: config.admin.apiKeySha256 !== undefined,

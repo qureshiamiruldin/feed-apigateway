@@ -51,10 +51,18 @@ export interface JwtConfig {
   readonly clockToleranceS: number;
 }
 
+export interface RedisConfig {
+  readonly url: string;
+  readonly keyPrefix: string;
+  readonly commandTimeoutMs: number;
+}
+
 export interface AppConfig {
   readonly proxy: ProxyConfig;
   /** Present when JWT settings are configured (required if the proxy is enabled). */
   readonly jwt: JwtConfig | undefined;
+  /** Present when REDIS_URL is set; Redis is optional and failures fall back to memory. */
+  readonly redis: RedisConfig | undefined;
   readonly database: DatabaseConfig;
   /** Temporary admin access (Phase 4). `apiKeySha256` undefined => admin API disabled. */
   readonly admin: { readonly apiKeySha256: string | undefined };
@@ -166,6 +174,13 @@ export function loadConfig(source: Readonly<Record<string, string | undefined>>)
             clockToleranceS: env.JWT_CLOCK_TOLERANCE_S,
           })
         : undefined,
+    redis: env.REDIS_URL
+      ? Object.freeze({
+          url: env.REDIS_URL,
+          keyPrefix: env.REDIS_KEY_PREFIX,
+          commandTimeoutMs: env.REDIS_COMMAND_TIMEOUT_MS,
+        })
+      : undefined,
     database: Object.freeze({
       host: env.DB_HOST,
       port: env.DB_PORT,

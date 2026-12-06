@@ -2,6 +2,7 @@ export type RateLimitDecision = { allowed: true } | { allowed: false; retryAfter
 
 /**
  * In-memory fixed-window limiter, per process. N instances allow N x max.
+ * Used directly without Redis, and as the fallback when Redis is unavailable.
  * Expired windows are swept periodically to bound memory.
  */
 export class FixedWindowRateLimiter {

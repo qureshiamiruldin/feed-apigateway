@@ -33,6 +33,7 @@ export async function setUpTestDatabase(): Promise<TestDatabase> {
     LOG_LEVEL: 'silent',
     // Independent of a developer's local proxy settings; the proxy has its own e2e suite.
     PROXY_ENABLED: 'false',
+    REDIS_URL: '',
     DB_NAME: testDbName,
   });
 

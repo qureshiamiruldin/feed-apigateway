@@ -35,6 +35,8 @@ describe('Proxy enabled (e2e)', () => {
       JWT_PUBLIC_KEY_PATH: keyPath,
       JWT_ISSUER: 'https://iam.test',
       JWT_AUDIENCE: 'feed-gateway',
+      // Unreachable Redis: startup, requests and shutdown must not block on it.
+      REDIS_URL: 'redis://127.0.0.1:1',
     });
     app = await createApp(config, AppModule.forRoot(config));
     await app.init();

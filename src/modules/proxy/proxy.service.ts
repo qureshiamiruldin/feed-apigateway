@@ -12,15 +12,13 @@ import {
   unauthorized,
 } from '../../common/errors/application-errors.js';
 import type { ErrorDetail } from '../../common/errors/error-response.js';
-import { APP_CONFIG } from '../../config/config.module.js';
-import type { AppConfig } from '../../config/configuration.js';
 import {
   bearerToken,
   JwtVerificationError,
   JwtVerifier,
   type VerifiedIdentity,
 } from './auth/jwt-verifier.js';
-import { FixedWindowRateLimiter } from './rate-limit/fixed-window-rate-limiter.js';
+import { RATE_LIMITER, type RateLimiter } from './rate-limit/rate-limiter.js';
 import { parseRequestPath } from './routing/request-path.js';
 import type { CompiledRoute } from './routing/route-table.js';
 import { RouteTableService } from './routing/route-table.service.js';
@@ -56,20 +54,13 @@ function check(
 /** Proxy pipeline: match -> authenticate -> rate limit -> validate -> forward -> stream back. */
 @Injectable()
 export class ProxyService implements OnApplicationShutdown {
-  private readonly limiter: FixedWindowRateLimiter;
-
   constructor(
     private readonly routes: RouteTableService,
     private readonly jwt: JwtVerifier,
     private readonly upstream: UpstreamClient,
-    @Inject(APP_CONFIG) config: AppConfig,
+    @Inject(RATE_LIMITER) private readonly limiter: RateLimiter,
     @InjectPinoLogger('Proxy') private readonly logger: PinoLogger,
-  ) {
-    this.limiter = new FixedWindowRateLimiter(
-      config.proxy.rateLimit.max,
-      config.proxy.rateLimit.windowMs,
-    );
-  }
+  ) {}
 
   async handle(req: ProxyRequest, reply: FastifyReply): Promise<void> {
     const started = performance.now();
@@ -85,7 +76,9 @@ export class ProxyService implements OnApplicationShutdown {
 
     const identity = route.authMode === 'jwt' ? await this.authenticate(req) : undefined;
 
-    const decision = this.limiter.consume(identity ? `sub:${identity.subject}` : `ip:${req.ip}`);
+    const decision = await this.limiter.consume(
+      identity ? `sub:${identity.subject}` : `ip:${req.ip}`,
+    );
     if (!decision.allowed) throw tooManyRequests(decision.retryAfterS);
 
     // Authorization: the token must carry every scope the route requires.
